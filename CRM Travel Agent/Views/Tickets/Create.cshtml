@@ -1,0 +1,272 @@
+@model CRM_Travel_Agent.Models.ViewModels.CreateTicketViewModel
+
+@{
+    ViewData["Title"] = "Create New Ticket";
+}
+
+@section Styles {
+    <style>
+        .form-section {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .form-section h5 {
+            color: #212529;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        .required-field::after {
+            content: " *";
+            color: #dc3545;
+        }
+        .form-label {
+            color: #495057;
+            font-weight: 500;
+        }
+        .form-control, .form-select {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #ced4da;
+            color: #212529;
+        }
+        .form-control:focus, .form-select:focus {
+            background: #fff;
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+            color: #212529;
+        }
+        .form-control::placeholder {
+            color: #6c757d;
+            opacity: 0.7;
+        }
+        .text-muted {
+            color: #6c757d !important;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .card-header {
+            color: #212529;
+            font-weight: 600;
+        }
+        .card-header.bg-info {
+            background-color: #0dcaf0 !important;
+            color: #000 !important;
+        }
+        .card-header.bg-warning {
+            background-color: #ffc107 !important;
+            color: #000 !important;
+        }
+        .card-body {
+            color: #212529;
+        }
+        .card-body h6 {
+            color: #212529;
+            font-weight: 600;
+        }
+        .card-body dl dt {
+            color: #495057;
+            font-weight: 600;
+        }
+        .card-body dl dd {
+            color: #6c757d;
+        }
+        .card-body ul li {
+            color: #495057;
+        }
+        .card-body p {
+            color: #495057;
+        }
+        .breadcrumb {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+        h2 {
+            color: #212529;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col-12">
+            <h2>Create New Ticket</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a asp-controller="Tickets" asp-action="Index">Tickets</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Create</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <!-- Basic Information -->
+                <div class="form-section">
+                    <h5>Basic Information</h5>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Subject" class="form-label required-field">Subject</label>
+                        <input asp-for="Subject" class="form-control" placeholder="Enter ticket subject" />
+                        <span asp-validation-for="Subject" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Content" class="form-label required-field">Description</label>
+                        <textarea asp-for="Content" class="form-control" rows="6" placeholder="Enter detailed description of the issue or request"></textarea>
+                        <span asp-validation-for="Content" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <!-- Sender Information -->
+                <div class="form-section">
+                    <h5>Customer Information</h5>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="SenderName" class="form-label">Customer Name</label>
+                            <input asp-for="SenderName" class="form-control" placeholder="Enter customer name" />
+                            <span asp-validation-for="SenderName" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="SenderEmail" class="form-label required-field">Email</label>
+                            <input asp-for="SenderEmail" type="email" class="form-control" placeholder="customer@example.com" />
+                            <span asp-validation-for="SenderEmail" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="SenderPhone" class="form-label">Phone Number</label>
+                        <input asp-for="SenderPhone" class="form-control" placeholder="+1234567890" />
+                        <span asp-validation-for="SenderPhone" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <!-- Assignment Information -->
+                <div class="form-section">
+                    <h5>Assignment</h5>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DepartmentId" class="form-label">Department</label>
+                            <select asp-for="DepartmentId" class="form-select">
+                                <option value="">-- Select Department --</option>
+                                @foreach (var dept in Model.Departments)
+                                {
+                                    <option value="@dept.Id">@dept.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="DepartmentId" class="text-danger"></span>
+                            <small class="form-text text-muted">Optional: Assign to a department for routing</small>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Priority" class="form-label">Priority</label>
+                            <select asp-for="Priority" class="form-select">
+                                <option value="1">Low</option>
+                                <option value="2">Medium</option>
+                                <option value="3">High</option>
+                                <option value="4">Urgent</option>
+                            </select>
+                            <span asp-validation-for="Priority" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="d-flex justify-content-between align-items-center">
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Create Ticket
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Help Panel -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Creating Tickets</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Required Fields</h6>
+                    <ul>
+                        <li>Subject - Brief description of the issue</li>
+                        <li>Description - Detailed information</li>
+                        <li>Customer Email - For communication</li>
+                    </ul>
+
+                    <h6 class="mt-3">Priority Levels</h6>
+                    <dl>
+                        <dt>Low</dt>
+                        <dd>General inquiries, non-urgent requests</dd>
+                        <dt>Medium</dt>
+                        <dd>Standard customer requests</dd>
+                        <dt>High</dt>
+                        <dd>Important issues affecting service</dd>
+                        <dt>Urgent</dt>
+                        <dd>Critical issues requiring immediate attention</dd>
+                    </dl>
+
+                    <h6 class="mt-3">Tips</h6>
+                    <ul class="small">
+                        <li>Provide clear, concise subject lines</li>
+                        <li>Include all relevant details in description</li>
+                        <li>Select appropriate department for faster routing</li>
+                        <li>Set priority based on customer impact</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header bg-warning">
+                    <h6 class="mb-0"><i class="bi bi-lightbulb"></i> Auto-Generated Tickets</h6>
+                </div>
+                <div class="card-body small">
+                    <p>Tickets from WhatsApp and Email are automatically created. Use this form for:</p>
+                    <ul>
+                        <li>Phone call requests</li>
+                        <li>In-person inquiries</li>
+                        <li>Manual entry of customer issues</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        // Auto-capitalize first letter of subject
+        document.querySelector('input[name="Subject"]').addEventListener('blur', function() {
+            if (this.value.length > 0) {
+                this.value = this.value.charAt(0).toUpperCase() + this.value.slice(1);
+            }
+        });
+
+        // Phone number formatting helper
+        document.querySelector('input[name="SenderPhone"]').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length > 0 && !value.startsWith('+')) {
+                e.target.value = '+' + value;
+            }
+        });
+    </script>
+}

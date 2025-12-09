@@ -1,0 +1,553 @@
+@model CRM_Travel_Agent.Models.ViewModels.TicketDetailViewModel
+@{
+    ViewData["Title"] = $"Ticket #{Model.Ticket.TicketNumber}";
+}
+
+<div class="container-fluid mt-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>
+                Ticket #@Model.Ticket.TicketNumber
+                <span id="realtime-indicator" class="badge bg-success ms-2" style="display: none;">
+                    <i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i> Live
+                </span>
+            </h2>
+            <small class="text-muted">Created @Model.Ticket.CreatedAt.ToString("MMMM dd, yyyy 'at' HH:mm")</small>
+        </div>
+        <a href="@Url.Action("Index")" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- Left Column - Ticket Details -->
+        <div class="col-lg-8">
+            <!-- Status & Priority Card -->
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label class="text-muted small">Status</label>
+                            <div>
+                                <span class="badge bg-@(Model.Ticket.Status == CRM_Travel_Agent.Models.TicketStatus.Active ? "success" : Model.Ticket.Status == CRM_Travel_Agent.Models.TicketStatus.Pending ? "warning" : "secondary") fs-6">
+                                    @Model.Ticket.Status
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="text-muted small">Priority</label>
+                            <div>
+                                <span class="badge bg-@(Model.Ticket.Priority >= 4 ? "danger" : Model.Ticket.Priority >= 3 ? "warning" : Model.Ticket.Priority >= 2 ? "info" : "secondary") fs-6">
+                                    @(Model.Ticket.Priority >= 4 ? "Urgent" : Model.Ticket.Priority >= 3 ? "High" : Model.Ticket.Priority >= 2 ? "Medium" : "Low")
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="text-muted small">Source</label>
+                            <div>
+                                @if (Model.Ticket.Source == CRM_Travel_Agent.Models.MessageSource.WhatsApp)
+                                {
+                                    <span class="badge bg-success fs-6">WhatsApp</span>
+                                }
+                                else if (Model.Ticket.Source == CRM_Travel_Agent.Models.MessageSource.Email)
+                                {
+                                    <span class="badge bg-primary fs-6">Email</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary fs-6">Manual</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="text-muted small">SLA Deadline</label>
+                            <div>
+                                @if (Model.Ticket.SlaDeadline.HasValue)
+                                {
+                                    var isOverdue = Model.Ticket.SlaDeadline < DateTime.UtcNow && Model.Ticket.Status != CRM_Travel_Agent.Models.TicketStatus.Closed;
+                                    <span class="@(isOverdue ? "text-danger fw-bold" : "")">
+                                        @Model.Ticket.SlaDeadline.Value.ToString("MMM dd, HH:mm")
+                                    </span>
+                                    @if (isOverdue)
+                                    {
+                                        <br /><small class="text-danger">OVERDUE</small>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subject & Content -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0">Ticket Details</h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="text-muted small mb-1">SUBJECT</h6>
+                    <h5 class="mb-3">@Model.Ticket.Subject</h5>
+                    
+                    <h6 class="text-muted small mb-1">MESSAGE</h6>
+                    <div class="border-start border-3 border-primary ps-3">
+                        @Model.Ticket.Content
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes Section -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0">Notes & Communication</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.Notes.Any())
+                    {
+                        <div class="list-group mb-3">
+                            @foreach (var note in Model.Notes)
+                            {
+                                <div class="list-group-item">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">
+                                            @(note.CreatedBy?.Name ?? "Unknown")
+                                            @if (note.IsInternal)
+                                            {
+                                                <span class="badge bg-warning text-dark ms-2">Internal</span>
+                                            }
+                                        </h6>
+                                        <small>@note.CreatedAt.ToString("MMM dd, yyyy HH:mm")</small>
+                                    </div>
+                                    <p class="mb-1">@note.Content</p>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No notes yet.</p>
+                    }
+
+                    <!-- Add Note Form -->
+                    <form method="post" action="@Url.Action("AddNote")">
+                        <input type="hidden" name="ticketId" value="@Model.Ticket.Id" />
+                        <div class="mb-3">
+                            <label for="content" class="form-label">Add Note</label>
+                            <textarea class="form-control" id="content" name="content" rows="3" required></textarea>
+                        </div>
+                        @if (Model.CanEdit)
+                        {
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" name="isInternal" id="isInternal" value="true">
+                                <label class="form-check-label" for="isInternal">
+                                    Internal note (visible only to Admin/Sub-Admin)
+                                </label>
+                            </div>
+                        }
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-chat-left-text"></i> Add Note
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- History -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Activity History</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.History.Any())
+                    {
+                        <div class="timeline">
+                            @foreach (var history in Model.History)
+                            {
+                                <div class="timeline-item mb-3">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0">
+                                            <i class="bi bi-circle-fill text-primary" style="font-size: 0.5rem;"></i>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <div class="d-flex justify-content-between">
+                                                <strong>@history.Action</strong>
+                                                <small class="text-muted">@history.CreatedAt.ToString("MMM dd, HH:mm")</small>
+                                            </div>
+                                            @if (!string.IsNullOrEmpty(history.OldValue) || !string.IsNullOrEmpty(history.NewValue))
+                                            {
+                                                <small class="text-muted">
+                                                    @if (!string.IsNullOrEmpty(history.OldValue))
+                                                    {
+                                                        <span>@history.OldValue</span>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(history.OldValue) && !string.IsNullOrEmpty(history.NewValue))
+                                                    {
+                                                        <span> → </span>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(history.NewValue))
+                                                    {
+                                                        <strong>@history.NewValue</strong>
+                                                    }
+                                                </small>
+                                            }
+                                            <div>
+                                                <small class="text-muted">by @(history.ChangedBy?.Name ?? "System")</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No history available.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Sidebar -->
+        <div class="col-lg-4">
+            <!-- Actions Card -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0">Actions</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.Ticket.Status != CRM_Travel_Agent.Models.TicketStatus.Closed)
+                    {
+                        @if (Model.CanAssign)
+                        {
+                            <form method="post" action="@Url.Action("UpdateDepartment")" class="mb-3" id="departmentForm">
+                                <input type="hidden" name="ticketId" value="@Model.Ticket.Id" />
+                                <label class="form-label">Department</label>
+                                <div class="input-group">
+                                    <select name="departmentId" class="form-select" id="departmentSelect" required>
+                                        <option value="">Select Department</option>
+                                        @foreach (var dept in Model.AvailableDepartments)
+                                        {
+                                            <option value="@dept.Id" selected="@(Model.Ticket.DepartmentId == dept.Id)">
+                                                @dept.Name
+                                            </option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-primary">Update</button>
+                                </div>
+                            </form>
+
+                            <form method="post" action="@Url.Action("Assign")" class="mb-3">
+                                <input type="hidden" name="ticketId" value="@Model.Ticket.Id" />
+                                <label class="form-label">Assign To</label>
+                                <div class="input-group">
+                                    <select name="assigneeId" class="form-select" required>
+                                        <option value="">Select Assignee</option>
+                                        @foreach (var assignee in Model.AvailableAssignees)
+                                        {
+                                            <option value="@assignee.Id" selected="@(Model.Ticket.AssignedToId == assignee.Id)">
+                                                @assignee.Name (@assignee.Department?.Name ?? "No Dept")
+                                            </option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-primary">Assign</button>
+                                </div>
+                                @if (!Model.Ticket.DepartmentId.HasValue)
+                                {
+                                    <small class="text-muted">Please select a department first to see available assignees</small>
+                                }
+                            </form>
+                        }
+
+                        @if (Model.CanEdit)
+                        {
+                            <form method="post" action="@Url.Action("UpdateStatus")" class="mb-3">
+                                <input type="hidden" name="ticketId" value="@Model.Ticket.Id" />
+                                <label class="form-label">Update Status</label>
+                                <div class="d-grid gap-2">
+                                    @if (Model.Ticket.Status != CRM_Travel_Agent.Models.TicketStatus.Active)
+                                    {
+                                        <button type="submit" name="status" value="0" class="btn btn-success btn-sm">
+                                            Mark Active
+                                        </button>
+                                    }
+                                    @if (Model.Ticket.Status != CRM_Travel_Agent.Models.TicketStatus.Pending)
+                                    {
+                                        <button type="submit" name="status" value="1" class="btn btn-warning btn-sm">
+                                            Mark Pending
+                                        </button>
+                                    }
+                                </div>
+                            </form>
+                        }
+
+                        @if (Model.CanClose)
+                        {
+                            <form method="post" action="@Url.Action("UpdateStatus")">
+                                <input type="hidden" name="ticketId" value="@Model.Ticket.Id" />
+                                <input type="hidden" name="status" value="2" />
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-secondary" onclick="return confirm('Are you sure you want to close this ticket?')">
+                                        <i class="bi bi-check-circle"></i> Close Ticket
+                                    </button>
+                                </div>
+                            </form>
+                        }
+                    }
+                    else
+                    {
+                        <div class="alert alert-secondary">
+                            <i class="bi bi-check-circle"></i> This ticket is closed
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Customer Info Card -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0">Customer Information</h5>
+                </div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(Model.Ticket.SenderName))
+                    {
+                        <div class="mb-2">
+                            <small class="text-muted">Name</small>
+                            <div><strong>@Model.Ticket.SenderName</strong></div>
+                        </div>
+                    }
+                    <div class="mb-2">
+                        <small class="text-muted">Email</small>
+                        <div>
+                            <a href="mailto:@Model.Ticket.SenderEmail">@Model.Ticket.SenderEmail</a>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.Ticket.SenderPhone))
+                    {
+                        <div class="mb-2">
+                            <small class="text-muted">Phone</small>
+                            <div>
+                                <a href="tel:@Model.Ticket.SenderPhone">@Model.Ticket.SenderPhone</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Assignment Info Card -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0">Assignment Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <small class="text-muted">Department</small>
+                        <div>
+                            @(Model.Ticket.Department?.Name ?? "Unassigned")
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">Assigned To</small>
+                        <div>
+                            @(Model.Ticket.AssignedTo?.Name ?? "Unassigned")
+                        </div>
+                    </div>
+                    @if (Model.Ticket.AssignedAt.HasValue)
+                    {
+                        <div class="mb-2">
+                            <small class="text-muted">Assigned At</small>
+                            <div>@Model.Ticket.AssignedAt.Value.ToString("MMM dd, yyyy HH:mm")</div>
+                        </div>
+                    }
+                    @if (Model.Ticket.ClosedAt.HasValue)
+                    {
+                        <div class="mb-2">
+                            <small class="text-muted">Closed At</small>
+                            <div>@Model.Ticket.ClosedAt.Value.ToString("MMM dd, yyyy HH:mm")</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Closed By</small>
+                            <div>@Model.Ticket.ClosedBy?.Name</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Resolution Time</small>
+                            <div>
+                                @{
+                                    var resolutionTime = Model.Ticket.ClosedAt.Value - Model.Ticket.CreatedAt;
+                                    if (resolutionTime.TotalHours >= 1)
+                                    {
+                                        <span>@resolutionTime.TotalHours.ToString("F1") hours</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@resolutionTime.TotalMinutes.ToString("F0") minutes</span>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .timeline-item {
+            position: relative;
+            padding-left: 20px;
+        }
+        .timeline-item:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            left: 4px;
+            top: 20px;
+            bottom: -20px;
+            width: 2px;
+            background-color: #dee2e6;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script>
+        const ticketId = @Model.Ticket.Id;
+        
+        // Create SignalR connection
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/hubs/ticket")
+            .withAutomaticReconnect()
+            .build();
+
+        // Handle TicketAssigned event
+        connection.on("TicketAssigned", function (data) {
+            if (data.ticketId === ticketId) {
+                console.log("Ticket assigned:", data);
+                // Reload page to show updated assignment
+                location.reload();
+            }
+        });
+
+        // Handle TicketStatusChanged event
+        connection.on("TicketStatusChanged", function (data) {
+            if (data.ticketId === ticketId) {
+                console.log("Status changed:", data);
+                location.reload();
+            }
+        });
+
+        // Handle TicketUpdated event (department/priority changes)
+        connection.on("TicketUpdated", function (data) {
+            if (data.ticketId === ticketId) {
+                console.log("Ticket updated:", data);
+                location.reload();
+            }
+        });
+
+        // Handle NoteAdded event
+        connection.on("NoteAdded", function (data) {
+            if (data.ticketId === ticketId) {
+                console.log("Note added:", data);
+                
+                // Add note to the list without full reload
+                const notesList = document.querySelector('.notes-list');
+                if (notesList) {
+                    const noteHtml = `
+                        <div class="card mb-2">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <strong>${data.createdBy}</strong>
+                                    <small class="text-muted">Just now</small>
+                                </div>
+                                <p class="mb-0 mt-2">${escapeHtml(data.content)}</p>
+                                ${data.isInternal ? '<span class="badge bg-warning">Internal</span>' : ''}
+                            </div>
+                        </div>
+                    `;
+                    notesList.insertAdjacentHTML('beforeend', noteHtml);
+                    
+                    // Clear the textarea
+                    const textarea = document.querySelector('textarea[name="Content"]');
+                    if (textarea) textarea.value = '';
+                    
+                    // Show success message
+                    showToast('Note added successfully');
+                } else {
+                    location.reload();
+                }
+            }
+        });
+
+        // Helper function to escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Helper function to show toast notification
+        function showToast(message) {
+            // Create toast element
+            const toast = document.createElement('div');
+            toast.className = 'position-fixed bottom-0 end-0 p-3';
+            toast.style.zIndex = '11';
+            toast.innerHTML = `
+                <div class="toast show" role="alert">
+                    <div class="toast-header">
+                        <strong class="me-auto">Notification</strong>
+                        <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+                    </div>
+                    <div class="toast-body">
+                        ${message}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // Start connection
+        connection.start()
+            .then(function () {
+                console.log("SignalR connected");
+                // Show live indicator
+                document.getElementById('realtime-indicator').style.display = 'inline-block';
+                
+                // Join ticket-specific group
+                connection.invoke("JoinTicketGroup", ticketId)
+                    .catch(function (err) {
+                        console.error("Error joining ticket group:", err);
+                    });
+            })
+            .catch(function (err) {
+                console.error("SignalR connection error:", err);
+            });
+
+        // Leave group when page unloads
+        window.addEventListener('beforeunload', function () {
+            connection.invoke("LeaveTicketGroup", ticketId);
+        });
+
+        // Show real-time indicator
+        connection.onreconnecting(function() {
+            console.log("Reconnecting...");
+        });
+
+        connection.onreconnected(function() {
+            console.log("Reconnected");
+            connection.invoke("JoinTicketGroup", ticketId);
+        });
+
+        connection.onclose(function() {
+            console.log("Disconnected");
+        });
+    </script>
+}

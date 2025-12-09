@@ -1,0 +1,297 @@
+@model CRM_Travel_Agent.Models.ViewModels.UserListViewModel
+
+@{
+    ViewData["Title"] = "Users Management";
+}
+
+@section Styles {
+    <style>
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+        
+        .role-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+        }
+        
+        .badge-admin {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .badge-subadmin {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .badge-assignee {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+        
+        .filter-section {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+        }
+        
+        .user-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .stats-card {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .stats-card h3 {
+            margin: 0;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        
+        .stats-card p {
+            margin: 0.5rem 0 0 0;
+            color: rgba(255, 255, 255, 0.8);
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h1 class="float-animation">
+                <i class="bi bi-people-fill me-2"></i>Users Management
+            </h1>
+            <p class="text-white-50">Manage team members, roles, and permissions</p>
+        </div>
+        <div class="col-md-6 text-end">
+            <a href="@Url.Action("Create", "Users")" class="btn btn-success">
+                <i class="bi bi-plus-circle me-1"></i>Add New User
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <h3>@Model.Users.Count</h3>
+                <p>Total Users</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <h3>@Model.Users.Count(u => u.Role == CRM_Travel_Agent.Models.UserRole.Admin)</h3>
+                <p>Administrators</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <h3>@Model.Users.Count(u => u.Role == CRM_Travel_Agent.Models.UserRole.SubAdmin)</h3>
+                <p>Sub-Admins</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <h3>@Model.Users.Count(u => u.Role == CRM_Travel_Agent.Models.UserRole.Assignee)</h3>
+                <p>Assignees</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-section">
+        <form method="get" id="filterForm">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Filter by Role</label>
+                    <select name="role" class="form-select" onchange="document.getElementById('filterForm').submit()">
+                        <option value="">All Roles</option>
+                        <option value="1" selected="@(Model.FilterRole == CRM_Travel_Agent.Models.UserRole.Admin)">Admin</option>
+                        <option value="2" selected="@(Model.FilterRole == CRM_Travel_Agent.Models.UserRole.SubAdmin)">Sub-Admin</option>
+                        <option value="3" selected="@(Model.FilterRole == CRM_Travel_Agent.Models.UserRole.Assignee)">Assignee</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Filter by Department</label>
+                    <select name="departmentId" class="form-select" onchange="document.getElementById('filterForm').submit()">
+                        <option value="">All Departments</option>
+                        @foreach (var dept in Model.Departments)
+                        {
+                            <option value="@dept.Id" selected="@(Model.FilterDepartment == dept.Id)">@dept.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <a href="@Url.Action("Index", "Users")" class="btn btn-outline-secondary w-100">
+                            <i class="bi bi-x-circle me-1"></i>Clear Filters
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Users Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-list-ul me-2"></i>User List
+                </div>
+                <div class="card-body">
+                    @if (Model.Users.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Email</th>
+                                        <th>Role</th>
+                                        <th>Department</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var user in Model.Users)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="user-avatar">
+                                                        @user.Name?.Substring(0, 1).ToUpper()
+                                                    </div>
+                                                    <strong>@user.Name</strong>
+                                                </div>
+                                            </td>
+                                            <td>@user.Email</td>
+                                            <td>
+                                                @if (user.Role == CRM_Travel_Agent.Models.UserRole.Admin)
+                                                {
+                                                    <span class="badge role-badge badge-admin">
+                                                        <i class="bi bi-shield-fill-check me-1"></i>Admin
+                                                    </span>
+                                                }
+                                                else if (user.Role == CRM_Travel_Agent.Models.UserRole.SubAdmin)
+                                                {
+                                                    <span class="badge role-badge badge-subadmin">
+                                                        <i class="bi bi-shield-fill me-1"></i>Sub-Admin
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge role-badge badge-assignee">
+                                                        <i class="bi bi-person-badge me-1"></i>Assignee
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (user.Department != null)
+                                                {
+                                                    <i class="bi bi-building me-1"></i>@user.Department.Name
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">No Department</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (user.IsActive)
+                                                {
+                                                    <span class="badge bg-success">
+                                                        <i class="bi bi-check-circle me-1"></i>Active
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">
+                                                        <i class="bi bi-dash-circle me-1"></i>Inactive
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <small class="text-white-50">
+                                                    @user.CreatedAt.ToString("MMM dd, yyyy")
+                                                </small>
+                                            </td>
+                                            <td>
+                                                <div class="user-actions justify-content-end">
+                                                    <a href="@Url.Action("Details", "Users", new { id = user.Id })" 
+                                                       class="btn btn-sm btn-info" title="View Details">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+                                                    <a href="@Url.Action("Edit", "Users", new { id = user.Id })" 
+                                                       class="btn btn-sm btn-warning" title="Edit">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </a>
+                                                    <button type="button" class="btn btn-sm btn-danger" 
+                                                            onclick="confirmDelete(@user.Id, '@user.Name')" title="Delete">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-people fs-1 text-white-50"></i>
+                            <p class="mt-3 text-white-50">No users found</p>
+                            <a href="@Url.Action("Create", "Users")" class="btn btn-success mt-2">
+                                <i class="bi bi-plus-circle me-1"></i>Add First User
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmDelete(userId, userName) {
+            if (confirm(`Are you sure you want to delete user "${userName}"?\n\nThis action cannot be undone.`)) {
+                $.ajax({
+                    url: '/Users/Delete/' + userId,
+                    type: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            alert('User deleted successfully');
+                            location.reload();
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function() {
+                        alert('Failed to delete user');
+                    }
+                });
+            }
+        }
+    </script>
+}

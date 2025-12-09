@@ -1,0 +1,137 @@
+@model IEnumerable<CRM_Travel_Agent.Models.Department>
+
+@{
+    ViewData["Title"] = "Departments";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1 class="float-animation">
+                    <i class="bi bi-building me-2"></i>Departments
+                </h1>
+                <a asp-action="Create" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i>Add New Department
+                </a>
+            </div>
+            <p class="text-white-50">Manage your organization's departments</p>
+        </div>
+    </div>
+
+    <!-- Success Message -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Departments List -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i>All Departments</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Name</th>
+                                        <th>Description</th>
+                                        <th>Active Users</th>
+                                        <th>Active Tickets</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var dept in Model)
+                                    {
+                                        <tr>
+                                            <td><strong>#@dept.Id</strong></td>
+                                            <td>
+                                                <i class="bi bi-building-fill text-primary me-2"></i>
+                                                <strong>@dept.Name</strong>
+                                            </td>
+                                            <td>@(dept.Description ?? "No description")</td>
+                                            <td>
+                                                <span class="badge bg-info">
+                                                    @dept.Users?.Count ?? 0 users
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-warning">
+                                                    @dept.Tickets?.Count ?? 0 tickets
+                                                </span>
+                                            </td>
+                                            <td class="text-center">
+                                                <div class="btn-group btn-group-sm" role="group">
+                                                    <a asp-action="Details" asp-route-id="@dept.Id" 
+                                                       class="btn btn-outline-info" title="View Details">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+                                                    <a asp-action="Edit" asp-route-id="@dept.Id" 
+                                                       class="btn btn-outline-primary" title="Edit">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </a>
+                                                    <button type="button" class="btn btn-outline-danger" 
+                                                            title="Delete" onclick="confirmDelete(@dept.Id, '@dept.Name')">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-muted"></i>
+                            <h4 class="text-muted mt-3">No Departments Found</h4>
+                            <p class="text-muted">Get started by creating your first department</p>
+                            <a asp-action="Create" class="btn btn-primary mt-2">
+                                <i class="bi bi-plus-circle me-1"></i>Create Department
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmDelete(id, name) {
+            if (confirm(`Are you sure you want to delete the department "${name}"?\n\nThis action cannot be undone.`)) {
+                // Create a form and submit it
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/Departments/Delete/' + id;
+                
+                // Add anti-forgery token
+                const token = document.querySelector('input[name="__RequestVerificationToken"]');
+                if (token) {
+                    const hiddenToken = document.createElement('input');
+                    hiddenToken.type = 'hidden';
+                    hiddenToken.name = '__RequestVerificationToken';
+                    hiddenToken.value = token.value;
+                    form.appendChild(hiddenToken);
+                }
+                
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+    </script>
+}

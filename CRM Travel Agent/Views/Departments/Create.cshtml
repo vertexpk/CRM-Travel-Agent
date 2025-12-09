@@ -1,0 +1,185 @@
+@model CRM_Travel_Agent.Models.Department
+
+@{
+    ViewData["Title"] = "Create Department";
+}
+
+@section Styles {
+    <style>
+        .form-section {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .form-section h5 {
+            color: #212529;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        .required-field::after {
+            content: " *";
+            color: #dc3545;
+        }
+        .form-label {
+            color: #495057;
+            font-weight: 500;
+        }
+        .form-control, .form-select, .form-check-input {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #ced4da;
+            color: #212529;
+        }
+        .form-control:focus, .form-select:focus {
+            background: #fff;
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+            color: #212529;
+        }
+        .form-control::placeholder {
+            color: #6c757d;
+            opacity: 0.7;
+        }
+        .text-muted {
+            color: #6c757d !important;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .card-header {
+            color: #212529;
+            font-weight: 600;
+        }
+        .card-body {
+            color: #212529;
+        }
+        .breadcrumb {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+        h2 {
+            color: #212529;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col-12">
+            <h2>Create Department</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a asp-controller="Departments" asp-action="Index">Departments</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Create</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div class="form-section">
+                    <h5>Department Information</h5>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label required-field">Department Name</label>
+                        <input asp-for="Name" class="form-control" placeholder="e.g., Customer Support, Sales, Technical" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                        <small class="form-text text-muted">Enter a clear, descriptive name for the department</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Describe the department's responsibilities and purpose"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                        <small class="form-text text-muted">Optional: Provide additional details about this department</small>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                        <label asp-for="IsActive" class="form-check-label">
+                            Active Department
+                        </label>
+                        <small class="form-text text-muted d-block">Only active departments can receive ticket assignments</small>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Create Department
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Help Panel -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-info text-dark">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Department Guidelines</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Purpose</h6>
+                    <p>Departments organize your team and route tickets to the right specialists.</p>
+
+                    <h6 class="mt-3">Best Practices</h6>
+                    <ul>
+                        <li>Use clear, recognizable names</li>
+                        <li>Avoid overly broad departments</li>
+                        <li>Create departments based on expertise areas</li>
+                        <li>Keep active status updated</li>
+                    </ul>
+
+                    <h6 class="mt-3">Common Examples</h6>
+                    <ul class="small">
+                        <li>Customer Support</li>
+                        <li>Technical Support</li>
+                        <li>Sales & Marketing</li>
+                        <li>Billing & Payments</li>
+                        <li>General Inquiries</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0"><i class="bi bi-people"></i> After Creation</h6>
+                </div>
+                <div class="card-body small">
+                    <p>Once created, you can:</p>
+                    <ul>
+                        <li>Assign users to this department</li>
+                        <li>Route tickets automatically</li>
+                        <li>View department-specific analytics</li>
+                        <li>Set department as default for email tickets</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        // Auto-capitalize first letter of department name
+        document.querySelector('input[name="Name"]').addEventListener('blur', function() {
+            if (this.value.length > 0) {
+                this.value = this.value.charAt(0).toUpperCase() + this.value.slice(1);
+            }
+        });
+    </script>
+}

@@ -1,0 +1,368 @@
+@model CRM_Travel_Agent.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container-fluid mt-4">
+    <h1 class="mb-4">CRM Dashboard</h1>
+
+    <!-- Metrics Overview -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Total Tickets</h5>
+                    <h2>@Model.Metrics.TotalTickets</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Active Tickets</h5>
+                    <h2>@Model.Metrics.ActiveTickets</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Pending Tickets</h5>
+                    <h2>@Model.Metrics.PendingTickets</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Closed Tickets</h5>
+                    <h2>@Model.Metrics.ClosedTickets</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Metrics -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Average Resolution Time</h5>
+                    <h3>@Model.Metrics.AverageResolutionTimeHours.ToString("F2") hrs</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Tickets Due Today</h5>
+                    <h3 class="text-warning">@Model.Metrics.TicketsDueToday</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Overdue Tickets</h5>
+                    <h3 class="text-danger">@Model.Metrics.OverdueTickets</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Top Performers -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Top Performers</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Assignee</th>
+                                <th>Department</th>
+                                <th>Closed</th>
+                                <th>Avg Time (hrs)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var performer in Model.Metrics.TopPerformers.Take(5))
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-@(performer.EfficiencyScore == 1 ? "success" : performer.EfficiencyScore == 2 ? "primary" : performer.EfficiencyScore == 3 ? "info" : "secondary")">
+                                            #@performer.EfficiencyScore
+                                        </span>
+                                    </td>
+                                    <td>@performer.UserName</td>
+                                    <td>@performer.Department</td>
+                                    <td>@performer.TicketsClosed</td>
+                                    <td>@performer.AverageResolutionTimeHours.ToString("F2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Department Statistics -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Department Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Department</th>
+                                <th>Total</th>
+                                <th>Active</th>
+                                <th>Closed</th>
+                                <th>Assignees</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var dept in Model.Metrics.DepartmentStatistics)
+                            {
+                                <tr>
+                                    <td>@dept.DepartmentName</td>
+                                    <td>@dept.TotalTickets</td>
+                                    <td>@dept.ActiveTickets</td>
+                                    <td>@dept.ClosedTickets</td>
+                                    <td>@dept.AssigneeCount</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Tickets -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5>
+                        Recent Active Tickets
+                        <span id="realtime-indicator" class="badge bg-success ms-2" style="display: none;">
+                            <i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i> Live
+                        </span>
+                    </h5>
+                    <a href="@Url.Action("Index", "Tickets")" class="btn btn-sm btn-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    <table class="table table-hover" id="recent-tickets-table">
+                        <thead>
+                            <tr>
+                                <th>Ticket #</th>
+                                <th>Subject</th>
+                                <th>Status</th>
+                                <th>Priority</th>
+                                <th>Department</th>
+                                <th>Assigned To</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-tickets-body">
+                            @foreach (var ticket in Model.RecentTickets)
+                            {
+                                <tr>
+                                    <td>@ticket.TicketNumber</td>
+                                    <td>@ticket.Subject</td>
+                                    <td>
+                                        <span class="badge bg-@(ticket.Status == CRM_Travel_Agent.Models.TicketStatus.Active ? "success" : ticket.Status == CRM_Travel_Agent.Models.TicketStatus.Pending ? "warning" : "secondary")">
+                                            @ticket.Status
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-@(ticket.Priority >= 4 ? "danger" : ticket.Priority >= 3 ? "warning" : "info")">
+                                            @(ticket.Priority >= 4 ? "Urgent" : ticket.Priority >= 3 ? "High" : ticket.Priority >= 2 ? "Medium" : "Low")
+                                        </span>
+                                    </td>
+                                    <td>@(ticket.Department?.Name ?? "Unassigned")</td>
+                                    <td>@(ticket.AssignedTo?.Name ?? "Unassigned")</td>
+                                    <td>@ticket.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                    <td>
+                                        <a href="@Url.Action("Details", "Tickets", new { id = ticket.Id })" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications -->
+    @if (Model.RecentNotifications.Any())
+    {
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Recent Notifications</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group">
+                            @foreach (var notification in Model.RecentNotifications)
+                            {
+                                <a href="@Url.Action("Details", "Tickets", new { id = notification.TicketId })" 
+                                   class="list-group-item list-group-item-action">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">@notification.Message</h6>
+                                        <small>@notification.CreatedAt.ToString("MMM dd, HH:mm")</small>
+                                    </div>
+                                    <small class="text-muted">@notification.Type</small>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script>
+        // Initial ticket data
+        const initialTickets = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RecentTickets.Select(t => new {
+            id = t.Id,
+            ticketNumber = t.TicketNumber,
+            subject = t.Subject,
+            status = t.Status.ToString(),
+            priority = t.Priority,
+            departmentName = t.Department?.Name ?? "Unassigned",
+            assignedToName = t.AssignedTo?.Name ?? "Unassigned",
+            createdAt = t.CreatedAt.ToString("MMM dd, yyyy")
+        })));
+
+        // Create SignalR connection
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/hubs/ticket")
+            .withAutomaticReconnect()
+            .build();
+
+        // Render tickets table
+        function renderTickets(tickets) {
+            const tbody = document.getElementById('recent-tickets-body');
+            tbody.innerHTML = tickets.map(ticket => `
+                <tr data-ticket-id="${ticket.id}">
+                    <td>${ticket.ticketNumber}</td>
+                    <td>${escapeHtml(ticket.subject)}</td>
+                    <td>
+                        <span class="badge bg-${getStatusBadgeColor(ticket.status)}">
+                            ${ticket.status}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge bg-${getPriorityBadgeColor(ticket.priority)}">
+                            ${getPriorityText(ticket.priority)}
+                        </span>
+                    </td>
+                    <td>${escapeHtml(ticket.departmentName)}</td>
+                    <td>${escapeHtml(ticket.assignedToName)}</td>
+                    <td>${ticket.createdAt}</td>
+                    <td>
+                        <a href="/Tickets/Details/${ticket.id}" class="btn btn-sm btn-outline-primary">View</a>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Helper functions
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function getStatusBadgeColor(status) {
+            switch(status) {
+                case 'Active': return 'success';
+                case 'Pending': return 'warning';
+                case 'Closed': return 'secondary';
+                default: return 'secondary';
+            }
+        }
+
+        function getPriorityBadgeColor(priority) {
+            if (priority >= 4) return 'danger';
+            if (priority >= 3) return 'warning';
+            return 'info';
+        }
+
+        function getPriorityText(priority) {
+            if (priority >= 4) return 'Urgent';
+            if (priority >= 3) return 'High';
+            if (priority >= 2) return 'Medium';
+            return 'Low';
+        }
+
+        function updateMetric(elementId, value) {
+            const element = document.querySelector(elementId);
+            if (element) {
+                element.textContent = value;
+                // Add pulse animation
+                element.classList.add('text-success');
+                setTimeout(() => element.classList.remove('text-success'), 1000);
+            }
+        }
+
+        // Handle NewTicketCreated event
+        connection.on("NewTicketCreated", function (data) {
+            console.log("New ticket created:", data);
+            
+            // Reload page to update all metrics and ticket list
+            location.reload();
+        });
+
+        // Handle TicketStatusUpdated event
+        connection.on("TicketStatusUpdated", function (data) {
+            console.log("Ticket status updated:", data);
+            
+            // Reload page to update metrics and ticket list
+            location.reload();
+        });
+
+        // Start connection
+        connection.start()
+            .then(function () {
+                console.log("Dashboard SignalR connected");
+                document.getElementById('realtime-indicator').style.display = 'inline-block';
+                
+                // Render initial tickets
+                renderTickets(initialTickets);
+            })
+            .catch(function (err) {
+                console.error("SignalR connection error:", err);
+                // Render initial tickets even if SignalR fails
+                renderTickets(initialTickets);
+            });
+
+        connection.onreconnecting(function() {
+            console.log("Reconnecting...");
+            document.getElementById('realtime-indicator').style.display = 'none';
+        });
+
+        connection.onreconnected(function() {
+            console.log("Reconnected");
+            document.getElementById('realtime-indicator').style.display = 'inline-block';
+        });
+
+        connection.onclose(function() {
+            console.log("Disconnected");
+            document.getElementById('realtime-indicator').style.display = 'none';
+        });
+    </script>
+}

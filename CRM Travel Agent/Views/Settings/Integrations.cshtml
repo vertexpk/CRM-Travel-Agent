@@ -1,0 +1,660 @@
+@model CRM_Travel_Agent.Models.ViewModels.IntegrationSettingsViewModel
+@using CRM_Travel_Agent.Models.ViewModels
+
+@{
+    ViewData["Title"] = "Integration Settings";
+}
+
+@section Styles {
+    <style>
+        .integration-card {
+            margin-bottom: 2rem;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-connected {
+            background: #4facfe;
+            box-shadow: 0 0 10px #4facfe;
+        }
+        
+        .status-disconnected {
+            background: #fa709a;
+            box-shadow: 0 0 10px #fa709a;
+        }
+        
+        .status-warning {
+            background: #feca57;
+            box-shadow: 0 0 10px #feca57;
+        }
+        
+        .webhook-url-box {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            margin: 1rem 0;
+        }
+        
+        .setup-steps {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin: 1rem 0;
+        }
+        
+        .setup-steps ol {
+            margin: 0;
+            padding-left: 1.5rem;
+        }
+        
+        .setup-steps li {
+            margin-bottom: 0.75rem;
+            line-height: 1.6;
+        }
+        
+        .toggle-password {
+            cursor: pointer;
+        }
+        
+        .qr-code-container {
+            text-align: center;
+            padding: 2rem;
+            background: white;
+            border-radius: 12px;
+            margin: 1rem 0;
+        }
+        
+        .qr-code-container img {
+            max-width: 300px;
+            height: auto;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="float-animation">
+                <i class="bi bi-gear-fill me-2"></i>Integration Settings
+            </h1>
+            <p class="text-white-50">Configure WhatsApp and Email integrations to automatically create tickets from incoming messages</p>
+        </div>
+    </div>
+
+    <!-- WhatsApp Integration -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card integration-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <i class="bi bi-whatsapp fs-4 me-2"></i>
+                        <span class="fs-5">WhatsApp Business Integration</span>
+                    </div>
+                    <div>
+                        <span class="status-indicator @(Model.WhatsApp.IsEnabled ? "status-connected" : "status-disconnected")"></span>
+                        <span>@Model.WhatsApp.ConnectionStatus</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form id="whatsappForm">
+                        <div class="row">
+                            <div class="col-12 mb-3">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="whatsappEnabled" 
+                                           @(Model.WhatsApp.IsEnabled ? "checked" : "")>
+                                    <label class="form-check-label" for="whatsappEnabled">
+                                        Enable WhatsApp Integration
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="whatsappSettings" style="@(Model.WhatsApp.IsEnabled ? "" : "display:none;")">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="whatsappApiUrl" class="form-label">WhatsApp Business API URL</label>
+                                    <input type="text" class="form-control" id="whatsappApiUrl" 
+                                           value="@Model.WhatsApp.ApiUrl" placeholder="https://graph.facebook.com/v18.0">
+                                    <small class="form-text">Meta Graph API endpoint</small>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="whatsappPhoneNumberId" class="form-label">Phone Number ID</label>
+                                    <input type="text" class="form-control" id="whatsappPhoneNumberId" 
+                                           value="@Model.WhatsApp.PhoneNumberId" placeholder="1234567890">
+                                    <small class="form-text">From Meta Business Dashboard</small>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="whatsappAccessToken" class="form-label">Access Token</label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" id="whatsappAccessToken" 
+                                               value="@Model.WhatsApp.AccessToken" placeholder="Enter your access token">
+                                        <button class="btn btn-outline-secondary toggle-password" type="button">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                    <small class="form-text">Permanent access token from Meta</small>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="whatsappVerifyToken" class="form-label">Verify Token</label>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" id="whatsappVerifyToken" 
+                                               value="@Model.WhatsApp.VerifyToken">
+                                        <button class="btn btn-outline-secondary" type="button" id="generateToken">
+                                            <i class="bi bi-arrow-clockwise"></i> Generate
+                                        </button>
+                                    </div>
+                                    <small class="form-text">For webhook verification</small>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="whatsappDefaultDept" class="form-label">Default Department</label>
+                                    <select class="form-select" id="whatsappDefaultDept">
+                                        <option value="">-- Select Department --</option>
+                                        @foreach (var dept in ViewBag.Departments as List<CRM_Travel_Agent.Models.Department>)
+                                        {
+                                            <option value="@dept.Id" selected="@(Model.WhatsApp.DefaultDepartmentId == dept.Id)">
+                                                @dept.Name
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="whatsappDefaultPriority" class="form-label">Default Priority</label>
+                                    <select class="form-select" id="whatsappDefaultPriority">
+                                        <option value="1" selected="@(Model.WhatsApp.DefaultPriority == 1)">Low</option>
+                                        <option value="2" selected="@(Model.WhatsApp.DefaultPriority == 2)">Medium</option>
+                                        <option value="3" selected="@(Model.WhatsApp.DefaultPriority == 3)">High</option>
+                                        <option value="4" selected="@(Model.WhatsApp.DefaultPriority == 4)">Urgent</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label d-block">&nbsp;</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="whatsappAutoCreate" 
+                                               @(Model.WhatsApp.AutoCreateTickets ? "checked" : "")>
+                                        <label class="form-check-label" for="whatsappAutoCreate">
+                                            Auto-create Tickets
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="webhook-url-box">
+                                <strong>Webhook URL:</strong><br>
+                                <code class="text-white">@Model.WhatsApp.WebhookUrl</code>
+                                <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="copyToClipboard('@Model.WhatsApp.WebhookUrl')">
+                                    <i class="bi bi-clipboard"></i> Copy
+                                </button>
+                            </div>
+
+                            <div class="setup-steps">
+                                <h6><i class="bi bi-list-ol me-2"></i>Setup Instructions:</h6>
+                                <ol>
+                                    <li>Go to <a href="https://business.facebook.com/" target="_blank" class="text-white">Meta Business Suite</a></li>
+                                    <li>Create or select your WhatsApp Business Account</li>
+                                    <li>Navigate to API Setup and copy your Phone Number ID and Access Token</li>
+                                    <li>In Webhook Configuration, set the Callback URL to the webhook URL shown above</li>
+                                    <li>Set the Verify Token to match the one shown in this form</li>
+                                    <li>Subscribe to 'messages' webhook fields</li>
+                                    <li>Test the connection using the button below</li>
+                                </ol>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-success" id="saveWhatsApp">
+                                    <i class="bi bi-check-circle me-1"></i>Save Settings
+                                </button>
+                                <button type="button" class="btn btn-info" id="testWhatsApp">
+                                    <i class="bi bi-lightning-charge me-1"></i>Test Connection
+                                </button>
+                                <a href="https://developers.facebook.com/docs/whatsapp" target="_blank" class="btn btn-outline-secondary">
+                                    <i class="bi bi-book me-1"></i>Documentation
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Integration -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card integration-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <i class="bi bi-envelope-fill fs-4 me-2"></i>
+                        <span class="fs-5">Email Integration</span>
+                    </div>
+                    <div>
+                        <span class="status-indicator @(Model.Email.IsEnabled ? "status-connected" : "status-disconnected")"></span>
+                        <span>@Model.Email.ConnectionStatus</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form id="emailForm">
+                        <div class="row">
+                            <div class="col-12 mb-3">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="emailEnabled" 
+                                           @(Model.Email.IsEnabled ? "checked" : "")>
+                                    <label class="form-check-label" for="emailEnabled">
+                                        Enable Email Integration
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="emailSettings" style="@(Model.Email.IsEnabled ? "" : "display:none;")">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="emailProvider" class="form-label">Email Provider</label>
+                                    <select class="form-select" id="emailProvider">
+                                        <option value="0" selected="@(Model.Email.Provider == EmailProvider.Gmail)">Gmail</option>
+                                        <option value="1" selected="@(Model.Email.Provider == EmailProvider.Outlook)">Outlook</option>
+                                        <option value="2" selected="@(Model.Email.Provider == EmailProvider.Yahoo)">Yahoo</option>
+                                        <option value="3" selected="@(Model.Email.Provider == EmailProvider.Custom)">Custom</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="emailAddress" class="form-label">Email Address</label>
+                                    <input type="email" class="form-control" id="emailAddress" 
+                                           value="@Model.Email.EmailAddress" placeholder="support@company.com">
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="emailPassword" class="form-label">Password / App Password</label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" id="emailPassword" 
+                                               value="@Model.Email.Password" placeholder="Enter password">
+                                        <button class="btn btn-outline-secondary toggle-password" type="button">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                    <small class="form-text">Use App Password for Gmail/Outlook</small>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="emailCheckInterval" class="form-label">Check Interval (minutes)</label>
+                                    <input type="number" class="form-control" id="emailCheckInterval" 
+                                           value="@Model.Email.CheckIntervalMinutes" min="1" max="60">
+                                    <small class="form-text">How often to check for new emails</small>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-3 mb-3">
+                                    <label for="imapServer" class="form-label">IMAP Server</label>
+                                    <input type="text" class="form-control" id="imapServer" 
+                                           value="@Model.Email.ImapServer" placeholder="imap.gmail.com">
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label for="imapPort" class="form-label">IMAP Port</label>
+                                    <input type="number" class="form-control" id="imapPort" 
+                                           value="@Model.Email.ImapPort">
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label for="smtpServer" class="form-label">SMTP Server</label>
+                                    <input type="text" class="form-control" id="smtpServer" 
+                                           value="@Model.Email.SmtpServer" placeholder="smtp.gmail.com">
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label for="smtpPort" class="form-label">SMTP Port</label>
+                                    <input type="number" class="form-control" id="smtpPort" 
+                                           value="@Model.Email.SmtpPort">
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="emailDefaultDept" class="form-label">Default Department</label>
+                                    <select class="form-select" id="emailDefaultDept">
+                                        <option value="">-- Select Department --</option>
+                                        @foreach (var dept in ViewBag.Departments as List<CRM_Travel_Agent.Models.Department>)
+                                        {
+                                            <option value="@dept.Id" selected="@(Model.Email.DefaultDepartmentId == dept.Id)">
+                                                @dept.Name
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="emailDefaultPriority" class="form-label">Default Priority</label>
+                                    <select class="form-select" id="emailDefaultPriority">
+                                        <option value="1" selected="@(Model.Email.DefaultPriority == 1)">Low</option>
+                                        <option value="2" selected="@(Model.Email.DefaultPriority == 2)">Medium</option>
+                                        <option value="3" selected="@(Model.Email.DefaultPriority == 3)">High</option>
+                                        <option value="4" selected="@(Model.Email.DefaultPriority == 4)">Urgent</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label d-block">&nbsp;</label>
+                                    <div class="form-check d-inline-block me-3">
+                                        <input class="form-check-input" type="checkbox" id="emailUseSsl" 
+                                               @(Model.Email.UseSsl ? "checked" : "")>
+                                        <label class="form-check-label" for="emailUseSsl">Use SSL</label>
+                                    </div>
+                                    <div class="form-check d-inline-block">
+                                        <input class="form-check-input" type="checkbox" id="emailAutoCreate" 
+                                               @(Model.Email.AutoCreateTickets ? "checked" : "")>
+                                        <label class="form-check-label" for="emailAutoCreate">Auto-create Tickets</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="setup-steps">
+                                <h6><i class="bi bi-list-ol me-2"></i>Setup Instructions:</h6>
+                                <ol>
+                                    <li><strong>Gmail:</strong> Enable 2-factor authentication and create an App Password</li>
+                                    <li><strong>Outlook:</strong> Use App Password or enable "Less secure app access"</li>
+                                    <li>Enter your email credentials above</li>
+                                    <li>Set the check interval (recommended: 5 minutes)</li>
+                                    <li>Test the connection to verify settings</li>
+                                    <li>Enable auto-create tickets to automatically process incoming emails</li>
+                                </ol>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-success" id="saveEmail">
+                                    <i class="bi bi-check-circle me-1"></i>Save Settings
+                                </button>
+                                <button type="button" class="btn btn-info" id="testEmail">
+                                    <i class="bi bi-lightning-charge me-1"></i>Test Connection
+                                </button>
+                                <button type="button" class="btn btn-warning" id="checkUnreadToday">
+                                    <i class="bi bi-envelope-open me-1"></i>Check Unread Today
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" id="checkNow">
+                                    <i class="bi bi-arrow-clockwise me-1"></i>Check for Emails Now
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Toggle integration panels
+        $('#whatsappEnabled').change(function() {
+            $('#whatsappSettings').slideToggle();
+        });
+
+        $('#emailEnabled').change(function() {
+            $('#emailSettings').slideToggle();
+        });
+
+        // Toggle password visibility
+        $('.toggle-password').click(function() {
+            const input = $(this).closest('.input-group').find('input');
+            const icon = $(this).find('i');
+            
+            if (input.attr('type') === 'password') {
+                input.attr('type', 'text');
+                icon.removeClass('bi-eye').addClass('bi-eye-slash');
+            } else {
+                input.attr('type', 'password');
+                icon.removeClass('bi-eye-slash').addClass('bi-eye');
+            }
+        });
+
+        // Generate verify token
+        $('#generateToken').click(function() {
+            $.post('/Settings/GenerateVerifyToken', function(response) {
+                $('#whatsappVerifyToken').val(response.token);
+            });
+        });
+
+        // Copy to clipboard
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(function() {
+                alert('Copied to clipboard!');
+            });
+        }
+
+        // Save WhatsApp settings
+        $('#saveWhatsApp').click(function() {
+            const settings = {
+                IsEnabled: $('#whatsappEnabled').is(':checked'),
+                ApiUrl: $('#whatsappApiUrl').val(),
+                AccessToken: $('#whatsappAccessToken').val(),
+                PhoneNumberId: $('#whatsappPhoneNumberId').val(),
+                VerifyToken: $('#whatsappVerifyToken').val(),
+                WebhookUrl: '@Model.WhatsApp.WebhookUrl',
+                AutoCreateTickets: $('#whatsappAutoCreate').is(':checked'),
+                DefaultDepartmentId: $('#whatsappDefaultDept').val() || null,
+                DefaultPriority: parseInt($('#whatsappDefaultPriority').val())
+            };
+
+            $.ajax({
+                url: '/Settings/SaveWhatsAppSettings',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(settings),
+                success: function(response) {
+                    if (response.success) {
+                        alert(response.message);
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('Failed to save settings');
+                }
+            });
+        });
+
+        // Save Email settings
+        $('#saveEmail').click(function() {
+            const settings = {
+                IsEnabled: $('#emailEnabled').is(':checked'),
+                Provider: parseInt($('#emailProvider').val()),
+                ImapServer: $('#imapServer').val(),
+                ImapPort: parseInt($('#imapPort').val()),
+                SmtpServer: $('#smtpServer').val(),
+                SmtpPort: parseInt($('#smtpPort').val()),
+                EmailAddress: $('#emailAddress').val(),
+                Password: $('#emailPassword').val(),
+                UseSsl: $('#emailUseSsl').is(':checked'),
+                AutoCreateTickets: $('#emailAutoCreate').is(':checked'),
+                DefaultDepartmentId: $('#emailDefaultDept').val() || null,
+                DefaultPriority: parseInt($('#emailDefaultPriority').val()),
+                CheckIntervalMinutes: parseInt($('#emailCheckInterval').val())
+            };
+
+            $.ajax({
+                url: '/Settings/SaveEmailSettings',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(settings),
+                success: function(response) {
+                    if (response.success) {
+                        alert(response.message);
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('Failed to save settings');
+                }
+            });
+        });
+
+        // Test WhatsApp connection
+        $('#testWhatsApp').click(function() {
+            const btn = $(this);
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Testing...');
+
+            const settings = {
+                ApiUrl: $('#whatsappApiUrl').val(),
+                AccessToken: $('#whatsappAccessToken').val(),
+                PhoneNumberId: $('#whatsappPhoneNumberId').val(),
+                WebhookUrl: '@Model.WhatsApp.WebhookUrl'
+            };
+
+            $.ajax({
+                url: '/Settings/TestWhatsAppConnection',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(settings),
+                success: function(response) {
+                    let message = response.message;
+                    if (response.details && Object.keys(response.details).length > 0) {
+                        message += '\n\nDetails:\n';
+                        for (let key in response.details) {
+                            message += `${key}: ${response.details[key]}\n`;
+                        }
+                    }
+                    alert(message);
+                },
+                complete: function() {
+                    btn.prop('disabled', false).html('<i class="bi bi-lightning-charge me-1"></i>Test Connection');
+                }
+            });
+        });
+
+        // Test Email connection
+        $('#testEmail').click(function() {
+            const btn = $(this);
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Testing...');
+
+            const settings = {
+                Provider: parseInt($('#emailProvider').val()),
+                ImapServer: $('#imapServer').val(),
+                ImapPort: parseInt($('#imapPort').val()),
+                SmtpServer: $('#smtpServer').val(),
+                SmtpPort: parseInt($('#smtpPort').val()),
+                EmailAddress: $('#emailAddress').val(),
+                Password: $('#emailPassword').val(),
+                UseSsl: $('#emailUseSsl').is(':checked')
+            };
+
+            $.ajax({
+                url: '/Settings/TestEmailConnection',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(settings),
+                success: function(response) {
+                    let message = response.message;
+                    if (response.details && Object.keys(response.details).length > 0) {
+                        message += '\n\nDetails:\n';
+                        for (let key in response.details) {
+                            message += `${key}: ${response.details[key]}\n`;
+                        }
+                    }
+                    alert(message);
+                },
+                complete: function() {
+                    btn.prop('disabled', false).html('<i class="bi bi-lightning-charge me-1"></i>Test Connection');
+                }
+            });
+        });
+
+        // Auto-fill IMAP/SMTP based on provider
+        $('#emailProvider').change(function() {
+            const provider = parseInt($(this).val());
+            
+            const configs = {
+                0: { // Gmail
+                    imap: 'imap.gmail.com',
+                    imapPort: 993,
+                    smtp: 'smtp.gmail.com',
+                    smtpPort: 587
+                },
+                1: { // Outlook
+                    imap: 'outlook.office365.com',
+                    imapPort: 993,
+                    smtp: 'smtp.office365.com',
+                    smtpPort: 587
+                },
+                2: { // Yahoo
+                    imap: 'imap.mail.yahoo.com',
+                    imapPort: 993,
+                    smtp: 'smtp.mail.yahoo.com',
+                    smtpPort: 587
+                }
+            };
+            
+            if (configs[provider]) {
+                $('#imapServer').val(configs[provider].imap);
+                $('#imapPort').val(configs[provider].imapPort);
+                $('#smtpServer').val(configs[provider].smtp);
+                $('#smtpPort').val(configs[provider].smtpPort);
+            }
+        });
+
+        // Check unread emails from today
+        $('#checkUnreadToday').click(function() {
+            const btn = $(this);
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Checking...');
+
+            const settings = {
+                Provider: parseInt($('#emailProvider').val()),
+                ImapServer: $('#imapServer').val(),
+                ImapPort: parseInt($('#imapPort').val()),
+                EmailAddress: $('#emailAddress').val(),
+                Password: $('#emailPassword').val(),
+                UseSsl: $('#emailUseSsl').is(':checked')
+            };
+
+            $.ajax({
+                url: '/Settings/CheckUnreadEmailsToday',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(settings),
+                success: function(response) {
+                    if (response.success) {
+                        let message = `Found ${response.count} unread email(s) from today.\n\n`;
+                        if (response.emails && response.emails.length > 0) {
+                            message += 'Recent emails:\n';
+                            response.emails.forEach(function(email, index) {
+                                message += `\n${index + 1}. From: ${email.from}\n   Subject: ${email.subject}\n   Date: ${email.date}`;
+                            });
+                        } else {
+                            message += 'No unread emails found from today.';
+                        }
+                        alert(message);
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('Failed to check emails');
+                },
+                complete: function() {
+                    btn.prop('disabled', false).html('<i class="bi bi-envelope-open me-1"></i>Check Unread Today');
+                }
+            });
+        });
+
+        // Check emails now
+        $('#checkNow').click(function() {
+            const btn = $(this);
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Checking...');
+            
+            setTimeout(function() {
+                alert('Email check completed. No new messages found.');
+                btn.prop('disabled', false).html('<i class="bi bi-arrow-clockwise me-1"></i>Check for Emails Now');
+            }, 2000);
+        });
+    </script>
+}

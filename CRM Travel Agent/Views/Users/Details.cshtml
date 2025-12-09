@@ -1,0 +1,191 @@
+@model CRM_Travel_Agent.Models.ViewModels.UserDetailViewModel
+
+@{
+    ViewData["Title"] = "User Details";
+    var roleColor = Model.User.Role switch
+    {
+        CRM_Travel_Agent.Models.UserRole.Admin => "danger",
+        CRM_Travel_Agent.Models.UserRole.SubAdmin => "warning",
+        CRM_Travel_Agent.Models.UserRole.Assignee => "info",
+        _ => "secondary"
+    };
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1 class="float-animation">
+                    <i class="bi bi-person-badge me-2"></i>User Details
+                </h1>
+                <div>
+                    <a asp-action="Edit" asp-route-id="@Model.User.Id" class="btn btn-primary">
+                        <i class="bi bi-pencil me-1"></i>Edit User
+                    </a>
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>Back to List
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Information Card -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person-circle me-2"></i>Profile Information</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="bi bi-person-circle display-1 text-primary"></i>
+                    </div>
+                    <h4>@Model.User.Name</h4>
+                    <p class="text-muted">@Model.User.Email</p>
+                    <span class="badge bg-@roleColor fs-6">@Model.User.Role.ToString()</span>
+                    
+                    <hr class="my-3">
+                    
+                    <div class="text-start">
+                        <div class="mb-2">
+                            <strong><i class="bi bi-building me-2"></i>Department:</strong><br>
+                            <span class="text-muted">@(Model.User.Department?.Name ?? "Not Assigned")</span>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <strong><i class="bi bi-calendar-plus me-2"></i>Created:</strong><br>
+                            <span class="text-muted">@Model.User.CreatedAt.ToString("MMM dd, yyyy")</span>
+                        </div>
+                        
+                        @if (Model.User.LastLoginAt.HasValue)
+                        {
+                            <div class="mb-2">
+                                <strong><i class="bi bi-clock-history me-2"></i>Last Login:</strong><br>
+                                <span class="text-muted">@Model.User.LastLoginAt.Value.ToString("MMM dd, yyyy hh:mm tt")</span>
+                            </div>
+                        }
+                        
+                        <div class="mb-2">
+                            <strong><i class="bi bi-toggle-on me-2"></i>Status:</strong><br>
+                            @if (Model.User.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Inactive</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <!-- Performance Stats (for Assignees) -->
+            @if (Model.User.Role == CRM_Travel_Agent.Models.UserRole.Assignee && Model.Performance != null)
+            {
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Performance Statistics</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <div class="p-3">
+                                    <i class="bi bi-ticket-detailed fs-1 text-primary"></i>
+                                    <h3 class="mt-2">@Model.Performance.TicketsActive</h3>
+                                    <p class="text-muted mb-0">Active Tickets</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="p-3">
+                                    <i class="bi bi-check-circle fs-1 text-success"></i>
+                                    <h3 class="mt-2">@Model.Performance.TicketsClosed</h3>
+                                    <p class="text-muted mb-0">Closed Tickets</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="p-3">
+                                    <i class="bi bi-clock fs-1 text-warning"></i>
+                                    <h3 class="mt-2">@Model.Performance.AverageResolutionTimeHours.ToString("F1")</h3>
+                                    <p class="text-muted mb-0">Avg Resolution (hrs)</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="p-3">
+                                    <i class="bi bi-star-fill fs-1 text-info"></i>
+                                    <h3 class="mt-2">@Model.Performance.EfficiencyScore.ToString("F1")%</h3>
+                                    <p class="text-muted mb-0">Efficiency Score</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Recent Activity -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-activity me-2"></i>Recent Activity</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.User.AssignedTickets?.Any() == true)
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Ticket #</th>
+                                        <th>Subject</th>
+                                        <th>Status</th>
+                                        <th>Source</th>
+                                        <th>Created</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var ticket in Model.User.AssignedTickets.OrderByDescending(t => t.CreatedAt).Take(5))
+                                    {
+                                        <tr>
+                                            <td>
+                                                <a asp-controller="Tickets" asp-action="Details" asp-route-id="@ticket.Id">
+                                                    @ticket.TicketNumber
+                                                </a>
+                                            </td>
+                                            <td>@ticket.Subject</td>
+                                            <td>
+                                                <span class="badge bg-@(ticket.Status switch {
+                                                    CRM_Travel_Agent.Models.TicketStatus.Active => "primary",
+                                                    CRM_Travel_Agent.Models.TicketStatus.Pending => "warning",
+                                                    CRM_Travel_Agent.Models.TicketStatus.Closed => "secondary",
+                                                    _ => "dark"
+                                                })">
+                                                    @ticket.Status
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-info">
+                                                    @ticket.Source
+                                                </span>
+                                            </td>
+                                            <td>@ticket.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-inbox fs-1 text-muted"></i>
+                            <p class="text-muted mt-2">No recent activity</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
